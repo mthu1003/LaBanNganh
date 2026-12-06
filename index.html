@@ -230,6 +230,7 @@ dialog::backdrop{background:rgba(15,23,42,.5);backdrop-filter:blur(2px)}
 .dlg-x{position:sticky;top:6px;float:right;z-index:2;width:40px;height:40px;margin:6px 6px -46px 0;border:1px solid var(--line);border-radius:50%;background:#fff;font-size:24px;line-height:1;color:var(--muted);box-shadow:var(--sh-1)}
 .dlg-x:hover{color:var(--ink);border-color:var(--line-2)}
 .dlg-in .mhead{padding-right:44px}
+.dlg-in .dlg-x+.banner{margin-right:56px}
 .dlg-in .mcard{border:0}
 .dlg-in>.banner,.dlg-in>.actions{margin-left:14px;margin-right:14px}
 .dlg-in>.actions{margin-bottom:14px}
@@ -311,7 +312,7 @@ footer{max-width:1000px;margin:0 auto;padding:0 20px 32px;color:var(--muted);fon
   main{padding:18px 12px 64px}
   .card{padding:18px;border-radius:14px}
   .mcard{padding:16px 16px 16px 18px}
-  .mhead>div:last-child{width:100%;display:flex;align-items:center;gap:12px}
+  .mhead>.mscore{width:100%;display:flex;align-items:center;gap:12px}
   .pctbig{font-size:24px}
   .bar{flex:1;width:auto;margin-top:0}
   .nav .btn{flex:1}
@@ -928,7 +929,8 @@ for(const m of MAJORS){
   if(NGHE_THEM[m.id]) m.nghe += ", " + NGHE_THEM[m.id];
   if(TRUONG_BO_SUNG[m.id]) m.truong = TRUONG_BO_SUNG[m.id];
   // chỉ giữ tên trường, bỏ điểm chuẩn khỏi chuỗi nơi đào tạo
-  m.truong = m.truong.replace(/\s*\([^()]*điểm chuẩn[^()]*\)/g, "").replace(/;\s*\d{2},\d+\)/g, ")").replace(/\s*\(\d{2},\d+\)/g, "");
+  m.truong = m.truong.replace(/\s*\([^()]*điểm chuẩn[^()]*\)/g, "").replace(/;\s*\d{2},\d+\)/g, ")").replace(/\s*\(\d{2},\d+\)/g, "")
+    .replace(/\s*\([^()]*\b[A-Z]\d{2}\b[^()]*\)/g, "");  // bỏ mã tổ hợp cạnh tên trường
   const ex = EXTRA[m.id] ??= {};
   if(!ex.huongKhac) ex.huongKhac = HUONG_KHAC[m.id];
 }
@@ -1047,6 +1049,7 @@ const MAJOR_INFO = Object.fromEntries(Object.entries(MAJOR_INFO_RAW).map(([id,s]
   const [k,c,l] = s.split(" | ").map(x=>x.split("; ").map(t=>t.trim()).filter(Boolean));
   return [id, {kyNang:k, chungChi:c, lotrinh:l}];
 }));
+
 
 // Trọng số theo ưu tiên của bạn: học lực, năng khiếu, sở thích, nhu cầu thị trường
 const WEIGHTS = {
@@ -1490,7 +1493,7 @@ function majorCard(r, rank){
       <div class="mgroup">${rank?`#${rank} · `:""}Nhóm ${g.so}. ${esc(g.ten)}</div>
       <div class="mname">${esc(m.ten)}</div>
       <div class="stars" title="Nhu cầu thị trường ${m.nhuCau}/10">${stars(m.nhuCau)} <span class="hint">nhu cầu thị trường</span></div>
-    </div><div><div class="pctbig" style="color:${col}">${pct}%</div><div class="bar"><i data-w="${pct}" style="background:${col}"></i></div></div></div>
+    </div><div class="mscore"><div class="pctbig" style="color:${col}">${pct}%</div><div class="bar"><i data-w="${pct}" style="background:${col}"></i></div></div></div>
     <h4>Vì sao được gợi ý</h4><p>${buildReason(r)}</p>
     <h4>Nghề có thể tìm hiểu</h4><p>${esc(m.nghe)}</p>
     <h4>Nơi đào tạo</h4><ul style="margin:4px 0;padding-left:18px">${schoolList(m.truong)}</ul>
@@ -1594,7 +1597,7 @@ function renderAllMajors(){
 function openMajor(id){
   const r = window._rows.find(x=>x.m.id===id); if(!r) return;
   const rr = Object.assign({}, r, {score: r.score ?? 0});
-  let body = r.score!=null ? majorCard(rr) : majorCard(rr).replace(/<div><div class="pctbig"[\s\S]*?<\/i><\/div><\/div><\/div>/, "</div>");
+  let body = r.score!=null ? majorCard(rr) : majorCard(rr).replace(/<div class="mscore"><div class="pctbig"[\s\S]*?<\/i><\/div><\/div><\/div>/, "</div>");
   if(r.status==="thieu") body = `<p class="banner">Chưa đủ dữ liệu để chấm ngành này: thiếu ${esc(r.data.thieu.join("; "))}.</p>` + body.replace(/<h4>Vì sao được gợi ý<\/h4><p>[\s\S]*?<\/p>/, "");
   if(r.status!=="ok") body = body.replace("<h4>Vì sao được gợi ý</h4>", `<h4>Đánh giá: ${STATUS_TEXT[r.status]}</h4>`);
   document.getElementById("dlgBody").innerHTML = `<button class="dlg-x" id="dlgX" aria-label="Đóng">×</button>` + body + `<div class="actions"><button class="btn" id="dlgClose">Đóng</button></div>`;
